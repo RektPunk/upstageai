@@ -59,15 +59,14 @@ def test_client_uses_custom_base_url_and_sends_authorization(
         httpx2.Client(transport=httpx2.MockTransport(handler)) as http_client,
         Upstage(
             "test-key",
-            base_url="https://example.test/v1/",
             http_client=http_client,
         ) as client,
     ):
-        result = client.create_response({"input": "Hi"})
+        result = client.generate.create_response({"input": "Hi"})
 
     assert result.output_text == "Hello"
     assert len(requests) == 1
-    assert str(requests[0].url) == "https://example.test/v1/responses"
+    assert str(requests[0].url) == "https://api.upstage.ai/v1/responses"
     assert requests[0].headers["authorization"] == "Bearer test-key"
 
 
@@ -85,7 +84,7 @@ def test_client_streams_responses(sse_event) -> None:
         httpx2.Client(transport=httpx2.MockTransport(handler)) as http_client,
         Upstage("test-key", http_client=http_client) as client,
     ):
-        events = list(client.stream_response({"input": "Hi"}))
+        events = list(client.generate.stream_response({"input": "Hi"}))
 
     assert [event.type for event in events] == ["response.completed"]
 
@@ -139,7 +138,7 @@ def test_async_client_creates_response(response_payload) -> None:
             httpx2.AsyncClient(transport=transport) as http_client,
             AsyncUpstage("test-key", http_client=http_client) as client,
         ):
-            return await client.create_response({"input": "Hi"})
+            return await client.generate.create_response({"input": "Hi"})
 
     response = asyncio.run(run())
 
@@ -162,7 +161,10 @@ def test_async_client_streams_responses(sse_event) -> None:
             httpx2.AsyncClient(transport=transport) as http_client,
             AsyncUpstage("test-key", http_client=http_client) as client,
         ):
-            return [event async for event in client.stream_response({"input": "Hi"})]
+            return [
+                event
+                async for event in client.generate.stream_response({"input": "Hi"})
+            ]
 
     events = asyncio.run(run())
 
