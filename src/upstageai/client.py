@@ -4,12 +4,14 @@ from typing import Any, Self
 
 import httpx2
 
+from upstageai.extract.service import AsyncExtractService, ExtractService
 from upstageai.generate import AsyncGenerateService, GenerateService
 from upstageai.generate.models import (
     ResponseObject,
     ResponsesRequest,
     StreamEvent,
 )
+from upstageai.parse.service import AsyncParseService, ParseService
 
 BASE_URL = "https://api.upstage.ai/v1"
 
@@ -46,6 +48,16 @@ class Upstage:
             headers={"Authorization": f"Bearer {self._api_key}"},
         )
         self.generate = GenerateService(
+            self._http_client,
+            api_key=self._api_key,
+            base_url=self._base_url,
+        )
+        self.extract = ExtractService(
+            self._http_client,
+            api_key=self._api_key,
+            base_url=self._base_url,
+        )
+        self.parse = ParseService(
             self._http_client,
             api_key=self._api_key,
             base_url=self._base_url,
@@ -100,6 +112,16 @@ class AsyncUpstage:
             headers={"Authorization": f"Bearer {self._api_key}"},
         )
         self.generate = AsyncGenerateService(
+            self._http_client,
+            api_key=self._api_key,
+            base_url=self._base_url,
+        )
+        self.extract = AsyncExtractService(
+            self._http_client,
+            api_key=self._api_key,
+            base_url=self._base_url,
+        )
+        self.parse = AsyncParseService(
             self._http_client,
             api_key=self._api_key,
             base_url=self._base_url,

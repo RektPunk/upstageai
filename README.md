@@ -5,8 +5,6 @@ An unofficial Python client for [Upstage AI](https://www.upstage.ai/ko), with sy
 > [!CAUTION]
 > Not affiliated with or endorsed by Upstage AI. Usage is subject to the [Upstage AI Terms of Service](https://www.upstage.ai/terms-of-service).
 
-Currently implements the [Responses API](https://console.upstage.ai/docs/capabilities/generate/api-quickstart).
-
 ```bash
 export UPSTAGE_API_KEY="up_..."
 ```
@@ -95,4 +93,36 @@ response = client.create_response(
         },
     },
 )
+```
+
+## Information Extraction
+
+```python
+from upstageai import Upstage
+
+with Upstage() as client:
+    result = client.extract.extract(
+        "invoice.png",
+        {
+            "type": "object",
+            "properties": {"total": {"type": "number"}},
+            "required": ["total"],
+        },
+    )
+    print(result.content)
+```
+
+## Document Parse
+
+```python
+from upstageai import Upstage
+
+with Upstage() as client:
+    result = client.parse.parse(
+        "document.pdf",
+        {"output_formats": ["markdown"]},
+    )
+
+    for element in result.elements:
+        print(element.category, element.content)
 ```

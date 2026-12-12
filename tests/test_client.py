@@ -4,7 +4,9 @@ import httpx2
 import pytest
 
 from upstageai import AsyncUpstage, Upstage
+from upstageai.extract.service import AsyncExtractService, ExtractService
 from upstageai.generate.service import AsyncGenerateService, GenerateService
+from upstageai.parse.service import AsyncParseService, ParseService
 
 
 def test_client_reads_api_key_from_environment(monkeypatch) -> None:
@@ -12,6 +14,8 @@ def test_client_reads_api_key_from_environment(monkeypatch) -> None:
     client = Upstage()
 
     assert isinstance(client.generate, GenerateService)
+    assert isinstance(client.extract, ExtractService)
+    assert isinstance(client.parse, ParseService)
     client.close()
 
 
@@ -92,6 +96,8 @@ def test_async_client_services_and_owned_transport_close() -> None:
         http_client = client._http_client
 
         assert isinstance(client.generate, AsyncGenerateService)
+        assert isinstance(client.extract, AsyncExtractService)
+        assert isinstance(client.parse, AsyncParseService)
         await client.close()
         assert http_client.is_closed
 
