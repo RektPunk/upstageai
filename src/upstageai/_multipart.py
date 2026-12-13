@@ -12,6 +12,24 @@ MultipartFile = tuple[str, BinaryIO, str]
 
 _IMAGE_FALLBACK = "image/png"
 
+_SIGNATURES: tuple[tuple[bytes, str, str], ...] = (
+    (b"%PDF", "application/pdf", ".pdf"),
+    (b"\x89PNG\r\n\x1a\n", "image/png", ".png"),
+    (b"\xff\xd8\xff", "image/jpeg", ".jpg"),
+    (b"GIF87a", "image/gif", ".gif"),
+    (b"GIF89a", "image/gif", ".gif"),
+)
+
+
+def _sniff(data: bytes) -> tuple[str, str] | None:
+    """Return the content type and suffix for well-known binary signatures."""
+    for magic, content_type, suffix in _SIGNATURES:
+        if data.startswith(magic):
+            return content_type, suffix
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp", ".webp"
+    return None
+
 
 def content_type_for(filename: str, default: str = "application/octet-stream") -> str:
     """Guess a content type from a filename."""
@@ -25,10 +43,19 @@ def _multipart_tuple(
     default_content_type: str,
 ) -> MultipartFile:
     if isinstance(source, (bytes, bytearray)):
+        data = bytes(source)
+        detected = _sniff(data)
+        if detected is None:
+            return (
+                default_name,
+                BytesIO(data),
+                content_type_for(default_name, default_content_type),
+            )
+        content_type, suffix = detected
         return (
-            default_name,
-            BytesIO(bytes(source)),
-            content_type_for(default_name, default_content_type),
+            Path(default_name).with_suffix(suffix).name,
+            BytesIO(data),
+            content_type,
         )
 
     if isinstance(source, (str, PathLike)):
@@ -79,20 +106,6 @@ def open_multipart_files(
         yield files
 
 
-def _sniff_image_content_type(data: bytes) -> str:
-    if data.startswith(b"%PDF"):
-        return "application/pdf"
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if data.startswith((b"GIF87a", b"GIF89a")):
-        return "image/gif"
-    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
-        return "image/webp"
-    return _IMAGE_FALLBACK
-
-
 def image_data_url(source: FileInput) -> str:
     """Return a URL or data URL suitable for an ``image_url`` content item."""
     if isinstance(source, str) and source.startswith(
@@ -102,7 +115,8 @@ def image_data_url(source: FileInput) -> str:
 
     if isinstance(source, (bytes, bytearray)):
         data = bytes(source)
-        content_type = _sniff_image_content_type(data)
+        detected = _sniff(data)
+        content_type = detected[0] if detected else _IMAGE_FALLBACK
     elif isinstance(source, (str, PathLike)):
         path = Path(source)
         data = path.read_bytes()

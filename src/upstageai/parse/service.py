@@ -122,7 +122,9 @@ class ParseService:
 
     def download_result(self, download_url: str) -> ParseResponse:
         """Download one batch result using a pre-signed URL."""
-        response = self._client.get(download_url, follow_redirects=True)
+        request = self._client.build_request("GET", download_url)
+        request.headers.pop("Authorization", None)
+        response = self._client.send(request, follow_redirects=True)
         raise_for_api_error(response)
         return parse_document_response(response)
 
@@ -215,6 +217,8 @@ class AsyncParseService:
 
     async def download_result(self, download_url: str) -> ParseResponse:
         """Asynchronously download one batch result from a pre-signed URL."""
-        response = await self._client.get(download_url, follow_redirects=True)
+        request = self._client.build_request("GET", download_url)
+        request.headers.pop("Authorization", None)
+        response = await self._client.send(request, follow_redirects=True)
         raise_for_api_error(response)
         return parse_document_response(response)

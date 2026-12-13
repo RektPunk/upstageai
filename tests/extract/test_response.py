@@ -30,7 +30,7 @@ def test_parse_job_responses_return_typed_objects(extract_payload):
             json={
                 "job_id": "job-1",
                 "status": "COMPLETED",
-                "batches": [{"batch_id": "batch-1", "result": extract_payload}],
+                "batches": [{"id": 0, "result": extract_payload}],
             },
         ),
     )
@@ -42,9 +42,38 @@ def test_parse_job_responses_return_typed_objects(extract_payload):
     )
 
     assert created.job_id == "job-1"
+    assert job.batches[0].batch_id == "0"
     assert job.batches[0].result is not None
     assert job.batches[0].result.content == '{"name": "John"}'
     assert jobs.items[0].job_id == "job-1"
+
+
+def test_parse_job_response_reads_batch_failures():
+    job = parse_job_response(
+        httpx2.Response(
+            200,
+            json={
+                "job_id": "job-1",
+                "status": "FAILED",
+                "error_message": "Internal Server Error",
+                "batches": [
+                    {
+                        "id": 0,
+                        "file_name": "invoice.pdf",
+                        "status": "FAILED",
+                        "failure_message": "Internal Server Error",
+                        "failed_at": "2026-01-01T00:00:00+00:00",
+                    },
+                ],
+            },
+        ),
+    )
+
+    batch = job.batches[0]
+    assert job.error_message == "Internal Server Error"
+    assert batch.file_name == "invoice.pdf"
+    assert batch.failure_message == "Internal Server Error"
+    assert batch.failed_at == "2026-01-01T00:00:00+00:00"
 
 
 @pytest.mark.parametrize(

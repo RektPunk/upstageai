@@ -148,10 +148,20 @@ class ExtractJobCreated(_Response):
 class ExtractJobBatch(_Response):
     """One per-document batch in an extraction job."""
 
-    batch_id: str | None = None
+    id: int | str | None = None
     file_name: str | None = None
     status: str | None = None
+    failure_message: str | None = None
+    created_at: str | None = None
+    completed_at: str | None = None
+    failed_at: str | None = None
+    cancelled_at: str | None = None
     result: ExtractResponse | None = None
+
+    @property
+    def batch_id(self) -> str | None:
+        """Return the batch identifier as a string, if present."""
+        return None if self.id is None else str(self.id)
 
 
 class ExtractJob(_Response):

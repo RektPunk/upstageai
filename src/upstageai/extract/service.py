@@ -70,14 +70,38 @@ def _request_for_document(
     )
 
 
+def _async_schema(schema: Mapping[str, Any] | str, name: str) -> str:
+    """Serialize a schema in the wrapper the async endpoint requires."""
+    if isinstance(schema, str):
+        try:
+            parsed: Any = json.loads(schema)
+        except ValueError as exc:
+            msg = "schema must be a mapping or a JSON string"
+            raise ValueError(msg) from exc
+    else:
+        parsed = dict(schema)
+
+    if isinstance(parsed, Mapping) and parsed.get("type") == "json_schema":
+        return json.dumps(parsed)
+
+    return json.dumps(
+        {
+            "type": "json_schema",
+            "json_schema": {"name": name, "schema": parsed},
+        }
+    )
+
+
 def _async_form(
     schema: Mapping[str, Any] | str,
     request: ExtractAsyncRequest | Mapping[str, Any] | None,
+    schema_name: str,
 ) -> dict[str, str]:
     payload = payload_for(ExtractAsyncRequest, request)
     if "chunking" in payload:
         payload["chunking"] = json.dumps(payload["chunking"])
-    payload["schema"] = schema if isinstance(schema, str) else json.dumps(dict(schema))
+
+    payload["schema"] = _async_schema(schema, schema_name)
     return form_for(payload)
 
 
@@ -141,9 +165,11 @@ class ExtractService:
         documents: Sequence[FileInput],
         schema: Mapping[str, Any] | str,
         request: ExtractAsyncRequest | Mapping[str, Any] | None = None,
+        *,
+        schema_name: str = "document_schema",
     ) -> ExtractJobCreated:
         """Submit multiple documents for asynchronous extraction."""
-        data = _async_form(schema, request)
+        data = _async_form(schema, request, schema_name)
         with open_multipart_files(documents, "document") as opened:
             files = [("documents", file) for file in opened]
             response = self._client.post(
@@ -249,9 +275,11 @@ class AsyncExtractService:
         documents: Sequence[FileInput],
         schema: Mapping[str, Any] | str,
         request: ExtractAsyncRequest | Mapping[str, Any] | None = None,
+        *,
+        schema_name: str = "document_schema",
     ) -> ExtractJobCreated:
         """Asynchronously submit multiple documents for extraction."""
-        data = _async_form(schema, request)
+        data = _async_form(schema, request, schema_name)
         with open_multipart_files(documents, "document") as opened:
             files = [("documents", file) for file in opened]
             response = await self._client.post(

@@ -32,13 +32,15 @@ class Upstage:
         self,
         api_key: str | None = None,
         *,
+        base_url: str = BASE_URL,
+        v2_base_url: str = V2_BASE_URL,
         timeout: float | httpx2.Timeout = 60.0,
         http_client: httpx2.Client | None = None,
     ) -> None:
         """Create a client using an API key or ``UPSTAGE_API_KEY``."""
         self._api_key = _resolve_api_key(api_key)
-        self._base_url = BASE_URL
-        self._v2_base_url = V2_BASE_URL
+        self._base_url = base_url.rstrip("/")
+        self._v2_base_url = v2_base_url.rstrip("/")
         self._owns_http_client = http_client is None
         self._http_client = http_client or httpx2.Client(
             base_url=self._base_url,
@@ -98,12 +100,14 @@ class AsyncUpstage:
         api_key: str | None = None,
         *,
         base_url: str = BASE_URL,
+        v2_base_url: str = V2_BASE_URL,
         timeout: float | httpx2.Timeout = 60.0,
         http_client: httpx2.AsyncClient | None = None,
     ) -> None:
         """Create an async client using an API key or ``UPSTAGE_API_KEY``."""
         self._api_key = _resolve_api_key(api_key)
         self._base_url = base_url.rstrip("/")
+        self._v2_base_url = v2_base_url.rstrip("/")
         self._owns_http_client = http_client is None
         self._http_client = http_client or httpx2.AsyncClient(
             base_url=self._base_url,
@@ -128,7 +132,7 @@ class AsyncUpstage:
         self.file_search = AsyncFileSearchService(
             self._http_client,
             api_key=self._api_key,
-            base_url=self._base_url,
+            base_url=self._v2_base_url,
         )
         self.generate = AsyncGenerateService(
             self._http_client,

@@ -49,7 +49,9 @@ def test_sync_extract_service_submits_and_reads_async_jobs(extract_payload):
             body = request.content
             assert b'name="documents"' in body
             assert b'name="schema"' in body
-            assert b'"name"' in body
+            assert b'"type": "json_schema"' in body
+            assert b'"name": "document_schema"' in body
+            assert b'"properties"' in body
             return httpx2.Response(
                 200,
                 json={"job_id": "job-1", "status": "CREATED"},
@@ -97,6 +99,29 @@ def test_sync_extract_service_submits_and_reads_async_jobs(extract_payload):
     assert job.batches[0].result is not None
     assert job.batches[0].result.content == '{"name": "John"}'
     assert jobs.items[0].job_id == "job-1"
+
+
+def test_create_async_job_preserves_prewrapped_schema():
+    captured = {}
+
+    def handler(request):
+        captured["body"] = request.content
+        return httpx2.Response(200, json={"job_id": "job-2", "status": "CREATED"})
+
+    wrapped = json.dumps(
+        {
+            "type": "json_schema",
+            "json_schema": {"name": "custom", "schema": SCHEMA},
+        }
+    )
+
+    with httpx2.Client(transport=httpx2.MockTransport(handler)) as client:
+        service = ExtractService(client, api_key="test-key", base_url=BASE_URL)
+        service.create_async_job([b"document"], wrapped)
+
+    body = captured["body"]
+    assert b'"name": "custom"' in body
+    assert body.count(b'"type": "json_schema"') == 1
 
 
 def test_async_extract_service_sends_request(extract_payload):

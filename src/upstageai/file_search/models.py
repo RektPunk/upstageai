@@ -23,8 +23,11 @@ class FileObject(_Response):
     object: str = "file"
     bytes: int | None = None
     created_at: int | None = None
+    expires_at: int | None = None
     filename: str | None = None
     purpose: str | None = None
+    status: str | None = None
+    error: dict[str, Any] | None = None
 
 
 class FileList(_Response):
@@ -95,10 +98,12 @@ class VectorStore(_Response):
     object: str = "vector_store"
     created_at: int | None = None
     name: str = ""
+    description: str | None = None
     usage_bytes: int = 0
     file_counts: FileCounts = Field(default_factory=FileCounts)
     status: str = "completed"
     last_active_at: int | None = None
+    chunking_strategy: ChunkingStrategyResponse | None = None
     expires_after: ExpiresAfter | None = None
     expires_at: int | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
@@ -193,7 +198,7 @@ class FileBatch(_Response):
     """A batch of files added to a vector store."""
 
     id: str
-    object: str = "vector_store.files_batch"
+    object: str = "vector_store.file_batch"
     created_at: int | None = None
     vector_store_id: str | None = None
     status: str | None = None

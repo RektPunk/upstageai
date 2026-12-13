@@ -4,7 +4,10 @@ import httpx2
 import pytest
 
 from upstageai import AsyncUpstage, Upstage
+from upstageai.classify.service import AsyncClassifyService, ClassifyService
+from upstageai.embed.service import AsyncEmbedService, EmbedService
 from upstageai.extract.service import AsyncExtractService, ExtractService
+from upstageai.file_search.service import AsyncFileSearchService, FileSearchService
 from upstageai.generate.service import AsyncGenerateService, GenerateService
 from upstageai.parse.service import AsyncParseService, ParseService
 
@@ -13,8 +16,11 @@ def test_client_reads_api_key_from_environment(monkeypatch) -> None:
     monkeypatch.setenv("UPSTAGE_API_KEY", "test-key")
     client = Upstage()
 
+    assert isinstance(client.classify, ClassifyService)
+    assert isinstance(client.embed, EmbedService)
     assert isinstance(client.generate, GenerateService)
     assert isinstance(client.extract, ExtractService)
+    assert isinstance(client.file_search, FileSearchService)
     assert isinstance(client.parse, ParseService)
     client.close()
 
@@ -70,6 +76,22 @@ def test_client_uses_custom_base_url_and_sends_authorization(
     assert requests[0].headers["authorization"] == "Bearer test-key"
 
 
+def test_client_routes_file_search_to_the_v2_api(file_payload) -> None:
+    requests = []
+
+    def handler(request):
+        requests.append(str(request.url))
+        return httpx2.Response(200, json=file_payload)
+
+    with (
+        httpx2.Client(transport=httpx2.MockTransport(handler)) as http_client,
+        Upstage("test-key", http_client=http_client) as client,
+    ):
+        client.file_search.files.retrieve("file-test")
+
+    assert requests == ["https://api.upstage.ai/v2/files/file-test"]
+
+
 def test_client_streams_responses(sse_event) -> None:
     stream_body = sse_event(
         "response.completed",
@@ -94,8 +116,11 @@ def test_async_client_services_and_owned_transport_close() -> None:
         client = AsyncUpstage("test-key")
         http_client = client._http_client
 
+        assert isinstance(client.classify, AsyncClassifyService)
+        assert isinstance(client.embed, AsyncEmbedService)
         assert isinstance(client.generate, AsyncGenerateService)
         assert isinstance(client.extract, AsyncExtractService)
+        assert isinstance(client.file_search, AsyncFileSearchService)
         assert isinstance(client.parse, AsyncParseService)
         await client.close()
         assert http_client.is_closed

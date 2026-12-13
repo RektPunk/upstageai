@@ -100,12 +100,39 @@ def test_sync_parse_service_manages_async_requests():
 def test_sync_parse_service_downloads_batch_result(parse_payload):
     def handler(request):
         assert request.url.host == "files.example"
+        assert "authorization" not in request.headers
         return httpx2.Response(200, json=parse_payload)
 
-    with httpx2.Client(transport=httpx2.MockTransport(handler)) as client:
+    with httpx2.Client(
+        transport=httpx2.MockTransport(handler),
+        headers={"Authorization": "Bearer test-key"},
+    ) as client:
         service = ParseService(client, api_key="test-key", base_url=BASE_URL)
         result = service.download_result("https://files.example/result.json")
 
+    assert result.content is not None
+    assert result.content.text == "Hello"
+
+
+def test_async_parse_service_downloads_batch_result(parse_payload):
+    async def run():
+        def handler(request):
+            assert request.url.host == "files.example"
+            assert "authorization" not in request.headers
+            return httpx2.Response(200, json=parse_payload)
+
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(handler),
+            headers={"Authorization": "Bearer test-key"},
+        ) as client:
+            service = AsyncParseService(
+                client,
+                api_key="test-key",
+                base_url=BASE_URL,
+            )
+            return await service.download_result("https://files.example/result.json")
+
+    result = asyncio.run(run())
     assert result.content is not None
     assert result.content.text == "Hello"
 
